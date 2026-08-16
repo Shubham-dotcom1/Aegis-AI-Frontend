@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, Database, FileText, Settings, ShieldCheck, Users, Sliders, Play, Bell, ChevronRight, CornerRightDown, ExternalLink, Sparkles } from 'lucide-react';
+import { BASE_URL } from '../services/apiClient';
 
 const mockInvoices = [];
 
@@ -19,7 +20,7 @@ export default function DashboardPreview() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/public/dashboard-stats`, {
+      const response = await fetch(`${BASE_URL}/public/dashboard-stats`, {
         headers: {
           'Authorization': 'Bearer mock-token'
         }
@@ -76,7 +77,7 @@ Details: Monthly hosting usage invoice.`;
       const blob = new Blob([content], { type: 'text/plain' });
       formData.append('attachment', blob, 'GoogleCloud_Invoice_July2026.txt');
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/webhooks/incoming-email`, {
+      const response = await fetch(`${BASE_URL}/webhooks/incoming-email`, {
         method: 'POST',
         headers: {
           'Authorization': 'Bearer mock-token'

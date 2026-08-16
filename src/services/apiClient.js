@@ -3,7 +3,9 @@
  * Connects the React frontend to the Express backend.
  */
 
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
+export const BASE_URL = import.meta.env.PROD 
+  ? 'https://aegis-ai-d4h1.onrender.com/api/v1' 
+  : (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1');
 const DEFAULT_ORG_ID = import.meta.env.VITE_DEFAULT_ORG_ID;
 
 // Helper to construct URLs with org_id query param

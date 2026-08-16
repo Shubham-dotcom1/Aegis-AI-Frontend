@@ -52,7 +52,7 @@ export default function AICommandCenter() {
   }, []);
 
   const fetchHistory = async () => {
-    const res = await apiClient.get('/command-center?user_id=00000000-0000-0000-0000-000000000000');
+    const res = await apiClient.get('/command-center/history?user_id=00000000-0000-0000-0000-000000000000');
     if (res.data && res.data.length > 0) {
       const history = res.data.reverse().map(row => [
         { id: row.id + 'u', role: 'user', content: row.prompt, timestamp: row.created_at },
