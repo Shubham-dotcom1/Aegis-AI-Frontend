@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, Cpu, FileText, Mail, Database, Play, Sparkle, Terminal, ShieldCheck, Check } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function Hero() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -19,7 +20,7 @@ export default function Hero() {
   };
 
   return (
-    <section 
+    <section
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -34,23 +35,23 @@ export default function Hero() {
       <div className="absolute bottom-[20%] left-[10%] w-[300px] h-[300px] bg-emerald-600/5 rounded-full blur-[80px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full relative z-10">
-        
+
         {/* Left Column: Headline and CTAs */}
         <div className="lg:col-span-6 flex flex-col items-start text-left">
-          
+
           {/* Floating AI pill */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             className="inline-flex items-center gap-1.5 bg-[#E8F3F7]/95 px-3.5 py-1.5 rounded-full text-xs font-semibold text-blue-600 mb-6 border border-blue-200/30 backdrop-blur-sm shadow-sm"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Meet Aegis OS: The AI-First Accounting Paradigm</span>
+            <span></span>
           </motion.div>
 
           {/* Headline */}
-          <motion.h1 
+          <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
@@ -61,7 +62,7 @@ export default function Hero() {
           </motion.h1>
 
           {/* Subhead */}
-          <motion.p 
+          <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
@@ -71,17 +72,17 @@ export default function Hero() {
           </motion.p>
 
           {/* CTAs */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto z-20"
           >
-            <a href="#dashboard-preview" className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 bg-nearblack hover:bg-nearblack/90 text-white text-sm font-semibold rounded-full shadow-lg transition-all duration-300 group">
+            <Link to="/dashboard" className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 bg-nearblack hover:bg-nearblack/90 text-white text-sm font-semibold rounded-full shadow-lg transition-all duration-300 group">
               <span>Explore Dashboard</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </a>
-            
+            </Link>
+
             <a href="#solutions" className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 bg-white border border-nearblack/30 text-nearblack text-sm font-semibold rounded-full hover:bg-gray-50 transition-all duration-300">
               <Play className="w-3.5 h-3.5 fill-blue-500/10 text-blue-600" />
               <span>Watch Demo</span>
@@ -108,7 +109,7 @@ export default function Hero() {
 
         {/* Right Column: Layered 3D Asymmetrical Workspace */}
         <div className="lg:col-span-6 flex justify-center items-center h-[500px] w-full relative">
-          
+
           {/* Parallax Wrapper */}
           <motion.div
             style={{
@@ -118,9 +119,9 @@ export default function Hero() {
             }}
             className="relative w-full max-w-[480px] h-[380px] transition-all duration-200"
           >
-            
+
             {/* 1. Main Background Console Window */}
-            <div 
+            <div
               className="absolute inset-0 bg-[#0B0C0E] border border-gray-800 rounded-2xl shadow-2xl p-5 flex flex-col justify-between text-left font-mono"
               style={{ transform: 'translateZ(0px)' }}
             >
@@ -161,7 +162,7 @@ export default function Hero() {
             </div>
 
             {/* 2. Floating Document Scanning Card (Overlap Top-Right) */}
-            <motion.div 
+            <motion.div
               className="absolute -top-10 -right-4 bg-white border border-gray-200/80 p-4 rounded-xl shadow-xl w-[220px] flex flex-col gap-3 text-left"
               style={{ transform: 'translateZ(40px)' }}
               whileHover={{ y: -4, borderColor: '#3B82F6' }}
@@ -191,7 +192,7 @@ export default function Hero() {
                   <span className="font-mono text-emerald-600 font-bold">Optimal Range</span>
                 </div>
                 <div className="w-full bg-gray-100 h-1 rounded-full overflow-hidden">
-                  <motion.div 
+                  <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: "99.8%" }}
                     transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 3 }}
@@ -202,7 +203,7 @@ export default function Hero() {
             </motion.div>
 
             {/* 3. Floating AI Assistant Chat Bubble (Overlap Bottom-Left) */}
-            <motion.div 
+            <motion.div
               className="absolute -bottom-8 -left-6 bg-white border border-gray-200/80 p-4 rounded-xl shadow-xl w-[240px] flex flex-col gap-2.5 text-left"
               style={{ transform: 'translateZ(30px)' }}
               whileHover={{ y: -4 }}
@@ -228,7 +229,7 @@ export default function Hero() {
             </motion.div>
 
             {/* 4. Mini Stats Dial Chip (Overlap Bottom-Right) */}
-            <motion.div 
+            <motion.div
               className="absolute bottom-6 -right-8 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white p-4 rounded-xl shadow-xl w-[140px] h-[100px] flex flex-col justify-between text-left"
               style={{ transform: 'translateZ(50px)' }}
               whileHover={{ y: -4 }}

@@ -2,22 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, Database, FileText, Settings, ShieldCheck, Users, Sliders, Play, Bell, ChevronRight, CornerRightDown, ExternalLink, Sparkles } from 'lucide-react';
 
-const mockInvoices = [
-  { vendor: 'Amazon Web Services', category: 'Hosting & Infrastructure', amount: '$14,892.40', status: 'Auto-Matched', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' },
-  { vendor: 'DocuSign Inc.', category: 'Software & SaaS Subscriptions', amount: '$2,400.00', status: 'Needs Review', color: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
-  { vendor: 'Slack Technologies', category: 'Communications', amount: '$8,120.00', status: 'Auto-Matched', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' },
-  { vendor: 'Deloitte Consulting', category: 'Professional Services', amount: '$45,000.00', status: 'Syncing', color: 'bg-blue-500/10 text-blue-400 border-blue-500/25' },
-  { vendor: 'WeWork Global', category: 'Rent & Office Expense', amount: '$6,250.00', status: 'Draft Staged', color: 'bg-purple-500/10 text-purple-400 border-purple-500/25' }
-];
+const mockInvoices = [];
 
 export default function DashboardPreview() {
   const [activeTab, setActiveTab] = useState('invoices');
   const [stats, setStats] = useState({
-    totalRevenue: '$4,892,104.22',
-    automationRate: '99.8%',
-    activeClients: 24,
-    processedDocs: 12892,
-    pendingReviews: 1
+    totalRevenue: '$0.00',
+    automationRate: '0%',
+    activeClients: 0,
+    processedDocs: 0,
+    pendingReviews: 0
   });
   const [invoices, setInvoices] = useState(mockInvoices);
   const [isSimulating, setIsSimulating] = useState(false);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronDown, Menu, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function Navbar() {
   const [activeTab, setActiveTab] = useState('Firm Workspace');
@@ -85,9 +86,9 @@ export default function Navbar() {
 
         {/* Right Side: CTA Button */}
         <div className="hidden md:flex items-center gap-4">
-          <a href="#dashboard-preview" className="px-6 py-2 text-xs font-semibold text-nearblack border border-nearblack rounded-full hover:bg-nearblack hover:text-white transition-all duration-300">
+          <Link to="/dashboard" className="px-6 py-2 text-xs font-semibold text-nearblack border border-nearblack rounded-full hover:bg-nearblack hover:text-white transition-all duration-300">
             Dashboard
-          </a>
+          </Link>
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -157,9 +158,9 @@ export default function Navbar() {
           >
             Blog
           </a>
-          <a href="#dashboard-preview" onClick={() => setMobileMenuOpen(false)} className="w-full mt-4 py-3 text-center text-sm font-semibold text-white bg-nearblack rounded-full hover:bg-nearblack/90 transition-colors block">
+          <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="w-full mt-4 py-3 text-center text-sm font-semibold text-white bg-nearblack rounded-full hover:bg-nearblack/90 transition-colors block">
             Dashboard
-          </a>
+          </Link>
         </motion.div>
       )}
     </header>
