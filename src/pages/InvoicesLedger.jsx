@@ -51,21 +51,26 @@ export default function InvoicesLedger() {
   };
 
   const handlePreview = (inv) => {
-    const flags = Array.isArray(inv.flags) ? inv.flags : [];
-    const urlFlag = flags.find(f => f.startsWith('storage_url:'));
-    const pathFlag = flags.find(f => f.startsWith('storage_path:'));
+    try {
+      const flags = Array.isArray(inv.flags) ? inv.flags : [];
+      const urlFlag = flags.find(f => typeof f === 'string' && f.startsWith('storage_url:'));
+      const pathFlag = flags.find(f => typeof f === 'string' && f.startsWith('storage_path:'));
 
-    if (urlFlag) {
-      // New cloud storage logic
-      const url = urlFlag.split('storage_url:')[1];
-      window.open(url, '_blank');
-    } else if (pathFlag) {
-      // Legacy local storage logic
-      const filename = pathFlag.split(':')[1];
-      const backendRoot = BASE_URL.replace('/api/v1', '');
-      window.open(`${backendRoot}/uploads/${filename}`, '_blank');
-    } else {
-      toast.error('No physical document attached to this invoice.');
+      if (urlFlag) {
+        // New cloud storage logic
+        const url = urlFlag.split('storage_url:')[1];
+        window.open(url, '_blank');
+      } else if (pathFlag) {
+        // Legacy local storage logic
+        const filename = pathFlag.split('storage_path:')[1];
+        const backendRoot = BASE_URL.replace('/api/v1', '');
+        window.open(`${backendRoot}/uploads/${filename}`, '_blank');
+      } else {
+        toast.error('No physical document attached to this invoice.');
+      }
+    } catch (error) {
+      console.error('Error opening preview:', error);
+      toast.error('Could not open document preview.');
     }
   };
 
