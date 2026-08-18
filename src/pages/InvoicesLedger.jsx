@@ -70,14 +70,16 @@ export default function InvoicesLedger() {
       }
 
       if (targetUrl) {
-        const newWindow = window.open(targetUrl, '_blank');
-        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-          // Popup blocker triggered
-          toast.error('Popup blocked! Please allow popups for this site to view the document, or check the console for the link.', { duration: 6000 });
-          console.log('Document URL:', targetUrl);
-        } else {
-           toast.success('Document opened in a new tab!', { duration: 2000 });
-        }
+        // Create an invisible anchor tag to bypass aggressive popup blockers
+        const link = document.createElement('a');
+        link.href = targetUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast.success('Document opened in a new tab!', { duration: 2000 });
       }
     } catch (error) {
       console.error('Error opening preview:', error);
