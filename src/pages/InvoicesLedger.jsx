@@ -56,17 +56,28 @@ export default function InvoicesLedger() {
       const urlFlag = flags.find(f => typeof f === 'string' && f.startsWith('storage_url:'));
       const pathFlag = flags.find(f => typeof f === 'string' && f.startsWith('storage_path:'));
 
+      let targetUrl = null;
+
       if (urlFlag) {
-        // New cloud storage logic
-        const url = urlFlag.split('storage_url:')[1];
-        window.open(url, '_blank');
+        targetUrl = urlFlag.split('storage_url:')[1];
       } else if (pathFlag) {
-        // Legacy local storage logic
         const filename = pathFlag.split('storage_path:')[1];
         const backendRoot = BASE_URL.replace('/api/v1', '');
-        window.open(`${backendRoot}/uploads/${filename}`, '_blank');
+        targetUrl = `${backendRoot}/uploads/${filename}`;
       } else {
         toast.error('No physical document attached to this invoice.');
+        return;
+      }
+
+      if (targetUrl) {
+        const newWindow = window.open(targetUrl, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          // Popup blocker triggered
+          toast.error('Popup blocked! Please allow popups for this site to view the document, or check the console for the link.', { duration: 6000 });
+          console.log('Document URL:', targetUrl);
+        } else {
+           toast.success('Document opened in a new tab!', { duration: 2000 });
+        }
       }
     } catch (error) {
       console.error('Error opening preview:', error);
