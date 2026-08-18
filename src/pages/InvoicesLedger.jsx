@@ -52,9 +52,16 @@ export default function InvoicesLedger() {
 
   const handlePreview = (inv) => {
     const flags = Array.isArray(inv.flags) ? inv.flags : [];
-    const storageFlag = flags.find(f => f.startsWith('storage_path:'));
-    if (storageFlag) {
-      const filename = storageFlag.split(':')[1];
+    const urlFlag = flags.find(f => f.startsWith('storage_url:'));
+    const pathFlag = flags.find(f => f.startsWith('storage_path:'));
+
+    if (urlFlag) {
+      // New cloud storage logic
+      const url = urlFlag.split('storage_url:')[1];
+      window.open(url, '_blank');
+    } else if (pathFlag) {
+      // Legacy local storage logic
+      const filename = pathFlag.split(':')[1];
       const backendRoot = BASE_URL.replace('/api/v1', '');
       window.open(`${backendRoot}/uploads/${filename}`, '_blank');
     } else {
