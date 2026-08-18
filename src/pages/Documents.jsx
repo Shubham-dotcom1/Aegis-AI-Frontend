@@ -100,9 +100,19 @@ export default function Documents() {
       toast.error('File not found.');
       return;
     }
-    const backendRoot = BASE_URL.replace('/api/v1', '');
-    const url = `${backendRoot}/${storagePath}`;
-    window.open(url, '_blank');
+    
+    const url = storagePath.startsWith('http') 
+      ? storagePath 
+      : `${BASE_URL.replace('/api/v1', '')}/${storagePath}`;
+      
+    // Use anchor tag approach to bypass aggressive popup blockers
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleDownloadDoc = (storagePath, filename) => {
@@ -111,13 +121,15 @@ export default function Documents() {
       return;
     }
     const t = toast.loading(`Preparing ${filename} for download...`);
-    const backendRoot = BASE_URL.replace('/api/v1', '');
-    const url = `${backendRoot}/${storagePath}`;
+    const url = storagePath.startsWith('http') 
+      ? storagePath 
+      : `${BASE_URL.replace('/api/v1', '')}/${storagePath}`;
     
     // Create an invisible anchor tag to force download
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    a.target = '_blank'; // Fallback for external URLs
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
