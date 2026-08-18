@@ -321,7 +321,7 @@ export default function InvoicesLedger() {
                       <span style={{ fontSize: '12px', color: 'var(--dash-text-muted)' }}>Due: {inv.due_date || 'N/A'}</span>
                     </div>
                   </td>
-                  <td style={{ textAlign: 'right', fontSize: '13px', color: 'var(--dash-text-secondary)' }}>₹{inv.tax_amount || 0}</td>
+                  <td style={{ textAlign: 'right', fontSize: '13px', color: 'var(--dash-text-secondary)' }}>₹{inv.gst_amount || 0}</td>
                   <td style={{ textAlign: 'right', fontSize: '14px', fontWeight: 700, color: 'var(--dash-text-primary)' }}>₹{inv.total_amount || 0}</td>
                   <td style={{ textAlign: 'center' }}>
                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
