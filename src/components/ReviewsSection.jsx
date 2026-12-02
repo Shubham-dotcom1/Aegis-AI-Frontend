@@ -67,7 +67,7 @@ export default function ReviewsSection() {
         {/* Top Row: Heading + Pill Button */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10 sm:mb-12">
           <h2 className="font-editorial text-3xl sm:text-[42px] lg:text-[46px] text-[#111111] tracking-[-0.03em] leading-[1.08]">
-            Reviews from our real users
+            Review from testimonial
           </h2>
 
           <button
