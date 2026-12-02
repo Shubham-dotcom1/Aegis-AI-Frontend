@@ -1,5 +1,5 @@
-# Logs
-logs
+# Logs & Runtime Output
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,30 +7,33 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Node
+# Node & Vite Build
 node_modules/
 dist/
 dist-ssr/
+build/
+coverage/
+.vite/
 *.local
 
-# Editor directories and files
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Editor Directories & OS Files
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-# Environment
-.env
-.env.*
-!.env.example
-
-# OS generated files
 .DS_Store
 .DS_Store?
 ._*
@@ -39,6 +42,6 @@ dist-ssr/
 ehthumbs.db
 Thumbs.db
 
-# Antigravity/IDE
+# Antigravity / Scratch
 .antigravityignore
 scratch/

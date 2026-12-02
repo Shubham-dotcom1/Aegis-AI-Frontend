@@ -1,25 +1,135 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Playfair Display", serif;
-  --font-sans: "Inter", sans-serif;
-  --color-bg-offwhite: #FCFCFB;
-  --color-nearblack: #111111;
+  --font-serif: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --color-bg-offwhite: #F6F5EC;
+  --color-cream: #F6F5EC;
+  --color-cream-soft: #EFECE0;
+  --color-cream-border: #E2E0D0;
+  --color-nearblack: #0B0B0B;
+  --color-brand-yellow: #FAD337;
+  --color-brand-mint: #7AE582;
+  --color-brand-pink: #FF99C8;
+  --color-brand-cyan: #8DE3EE;
+  --color-brand-orange: #FF7A2F;
+  --color-brand-periwinkle: #9B8AFB;
+  --color-brand-50: #FFFBEB;
+  --color-brand-100: #FEF3C7;
+  --color-brand-200: #FDE68A;
+  --color-brand-300: #FCD34D;
+  --color-brand-400: #FBBF24;
+  --color-brand-500: #FAD337;
+  --color-brand-600: #0B0B0B;
+  --color-brand-700: #111111;
+  --color-brand-purple: #9B8AFB;
+  --color-brand-purpleLight: #F3F0FE;
+  --color-brand-accent: #FAD337;
+  --color-dashboard-bg: #F6F5EC;
+  --color-dashboard-sidebar: #FFFFFF;
+  --color-dashboard-card: #FFFFFF;
+  --color-dashboard-border: #E5E3D6;
+}
+
+/* Subtle striped storage progress bar */
+.storage-bar-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FB923C,
+    #FB923C 3px,
+    #FED7AA 3px,
+    #FED7AA 6px
+  );
+}
+
+/* Leaflet map customizations */
+.leaflet-container {
+  font-family: 'Inter', sans-serif !important;
+  background: #F6F5EC !important;
+}
+
+.map-radar-marker {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-radar-wave {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(250, 211, 55, 0.55);
+  animation: map-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.map-radar-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0B0B0B;
+  border: 2px solid #FAD337;
+  box-shadow: 0 0 8px rgba(11, 11, 11, 0.45);
+}
+
+.map-radar-badge {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  pointer-events: none;
+}
+
+@keyframes map-ping {
+  75%, 100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+  padding: 2px !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 10px 14px !important;
+  line-height: 1.4 !important;
+}
+
+.leaflet-popup-tip {
+  box-shadow: none !important;
 }
 
 /* Base styles */
 body {
-  font-family: "Inter", sans-serif;
-  background-color: #FCFCFB;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  background-color: #F6F5EC;
   color: #111111;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Editorial serif utility */
+/* Bold editorial geometric heading utility */
 .font-editorial {
-  font-family: "Playfair Display", serif;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 /* Custom smooth scroll styling for Lenis */
@@ -51,16 +161,16 @@ html.lenis body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #FCFCFB;
+  background: #F6F5EC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E5E5E0;
+  background: #DCDAC8;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #CCCCCC;
+  background: #BEBCAA;
 }
 
 /* Custom utility for subtle text gradients if desired */

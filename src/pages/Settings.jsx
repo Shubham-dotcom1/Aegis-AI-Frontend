@@ -1,199 +1,397 @@
-import React, { useState } from 'react';
-import {
-  Settings as SettingsIcon,
-  Building2,
-  Brain,
-  Mail,
-  Webhook,
-  Palette,
-  Key,
-  HardDrive,
-  AlertTriangle,
-  Save,
-  Eye,
-  EyeOff
-} from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
+import { Save, Key, Globe, Building2, CheckCircle2, Copy, Users, UserPlus, Trash2 } from 'lucide-react';
+import { apiClient, getStoredSession } from '../services/apiClient';
+import ControlPanel from '../components/odoo/ControlPanel';
 
 const TABS = [
-  { id: 'general', label: 'General', icon: SettingsIcon },
-  { id: 'org', label: 'Organization', icon: Building2 },
-  { id: 'ai', label: 'AI Configuration', icon: Brain },
-  { id: 'email', label: 'Email Integration', icon: Mail },
-  { id: 'webhooks', label: 'Webhooks', icon: Webhook },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'general', label: 'General & Workspace', icon: Globe },
+  { id: 'users', label: 'Users & Roles', icon: Users },
+  { id: 'companies', label: 'Companies', icon: Building2 },
   { id: 'api', label: 'API Keys', icon: Key },
-  { id: 'storage', label: 'Storage', icon: HardDrive },
-  { id: 'danger', label: 'Danger Zone', icon: AlertTriangle, danger: true },
 ];
 
 export default function Settings() {
+  const session = getStoredSession();
   const [activeTab, setActiveTab] = useState('general');
-  const [showKey, setShowKey] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [org, setOrg] = useState({ id: '', name: session?.org_name || 'Workspace', plan: 'Enterprise' });
+  const [settings, setSettings] = useState({
+    timezone: 'Asia/Kolkata (IST)',
+    support_email: session?.email || 'admin@aegis.ai',
+    production_api_key: '',
+  });
+
+  const [team, setTeam] = useState([]);
+  const [newMember, setNewMember] = useState({ email: '', full_name: '', password: '', role: 'USER' });
+  const [addingMember, setAddingMember] = useState(false);
+
+  const loadTeam = async () => {
+    const res = await apiClient.get('/sys-9x7k/members');
+    if (Array.isArray(res?.data)) {
+      setTeam(res.data);
+    }
+  };
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const [setRes, orgRes, teamRes] = await Promise.all([
+          apiClient.get('/settings'),
+          apiClient.get('/organizations'),
+          apiClient.get('/sys-9x7k/members'),
+        ]);
+        if (setRes?.data) {
+          setSettings((prev) => ({
+            timezone: setRes.data.timezone || prev.timezone,
+            support_email: setRes.data.support_email || prev.support_email,
+            production_api_key: setRes.data.production_api_key || '',
+          }));
+        }
+        const orgs = Array.isArray(orgRes?.data) ? orgRes.data : [];
+        if (orgs.length > 0) setOrg(orgs[0]);
+        if (Array.isArray(teamRes?.data)) setTeam(teamRes.data);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleSave = async (e) => {
+    e?.preventDefault();
+    setSaving(true);
+    try {
+      const [setOut, orgOut] = await Promise.all([
+        apiClient.put('/settings', settings),
+        org.id ? apiClient.put(`/organizations/${org.id}`, { name: org.name, plan: org.plan }) : Promise.resolve({}),
+      ]);
+      if (setOut?.error || orgOut?.error) {
+        toast.error(setOut?.error || orgOut?.error);
+      } else {
+        toast.success('Settings saved to database!');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGenerateKey = async () => {
+    const newKey = `aegis_live_${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
+    const updated = { ...settings, production_api_key: newKey };
+    setSettings(updated);
+    await apiClient.put('/settings', updated);
+    toast.success('New production API key generated and saved!');
+  };
+
+  const handleCreateMember = async (e) => {
+    e.preventDefault();
+    if (!newMember.email.trim() || newMember.password.length < 6) {
+      toast.error('Valid email and password (min 6 chars) are required.');
+      return;
+    }
+    setAddingMember(true);
+    try {
+      const res = await apiClient.post('/sys-9x7k/members', {
+        email: newMember.email.trim(),
+        full_name: newMember.full_name.trim(),
+        password: newMember.password,
+        role: newMember.role
+      });
+      if (res?.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`Added ${newMember.email} (${newMember.role})`);
+      setNewMember({ email: '', full_name: '', password: '', role: 'USER' });
+      loadTeam();
+    } finally {
+      setAddingMember(false);
+    }
+  };
+
+  const handleRoleChange = async (userId, role) => {
+    const res = await apiClient.patch(`/sys-9x7k/members/${userId}/role`, { role });
+    if (res?.error) {
+      toast.error(res.error);
+      return;
+    }
+    setTeam((prev) => prev.map((m) => (m.id === userId ? { ...m, role } : m)));
+    toast.success(`Updated role to ${role}`);
+  };
+
+  const handleRemoveMember = async (userId, email) => {
+    const res = await apiClient.delete(`/sys-9x7k/members/${userId}`);
+    if (res?.error) {
+      toast.error(res.error);
+      return;
+    }
+    setTeam((prev) => prev.filter((m) => m.id !== userId));
+    toast.success(`Removed ${email}`);
+  };
 
   return (
-    <div className="dash-content-animate" style={{ padding: '0 32px 32px', display: 'flex', flexDirection: 'column', height: '100%' }}>
-      
-      <header className="dash-header" style={{ padding: '28px 0 20px 0' }}>
-        <div className="dash-header-left">
-          <h1>Settings</h1>
-          <p>Manage system preferences, API keys, and configurations</p>
-        </div>
-        <div className="dash-header-actions">
-           <button className="dash-btn-webhook">
-              <Save size={14} /> Save Changes
-           </button>
-        </div>
-      </header>
+    <div className="flex-1 flex flex-col bg-[#F6F5EC] min-h-screen text-[#111111]">
+      <ControlPanel
+        title="Settings"
+        subtitle="Admin workspace configuration, team roles, and API controls"
+        primaryActionLabel={activeTab === 'users' ? undefined : (saving ? 'Saving...' : 'Save Settings')}
+        onPrimaryAction={activeTab === 'users' ? undefined : handleSave}
+        filters={TABS.map((t) => ({ label: t.label, value: t.id }))}
+        activeFilter={activeTab}
+        onFilterChange={setActiveTab}
+      />
 
-      <div style={{ display: 'flex', gap: '32px', flex: 1 }}>
-        
-        {/* Left Nav */}
-        <div style={{ width: '240px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                padding: '12px 16px',
-                background: activeTab === tab.id ? 'var(--dash-accent-blue)' : 'transparent',
-                color: activeTab === tab.id ? '#fff' : tab.danger ? '#ef4444' : 'var(--dash-text-secondary)',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: 600,
-                transition: 'all 0.2s',
-                textAlign: 'left'
-              }}
-              onMouseOver={(e) => {
-                if (activeTab !== tab.id) {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
-                  e.currentTarget.style.color = tab.danger ? '#ef4444' : 'var(--dash-text-primary)';
-                }
-              }}
-              onMouseOut={(e) => {
-                if (activeTab !== tab.id) {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.color = tab.danger ? '#ef4444' : 'var(--dash-text-secondary)';
-                }
-              }}
-            >
-              <tab.icon size={16} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Content Area */}
-        <div className="dash-ledger-card" style={{ flex: 1, padding: '32px', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-          
-          {activeTab === 'general' && (
-            <>
-              <div>
-                <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--dash-text-primary)', marginBottom: '8px' }}>General Settings</h2>
-                <p style={{ fontSize: '13px', color: 'var(--dash-text-muted)' }}>Update your basic platform configuration.</p>
-              </div>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '600px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--dash-text-secondary)' }}>Platform Name</label>
-                  <input type="text" defaultValue="Aegis AI OS" style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--dash-card-border)', padding: '10px 14px', borderRadius: '8px', color: 'var(--dash-text-primary)', fontSize: '14px', outline: 'none' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--dash-text-secondary)' }}>Support Email</label>
-                  <input type="email" defaultValue="support@aegis.ai" style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--dash-card-border)', padding: '10px 14px', borderRadius: '8px', color: 'var(--dash-text-primary)', fontSize: '14px', outline: 'none' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--dash-text-secondary)' }}>Timezone</label>
-                  <select style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--dash-card-border)', padding: '10px 14px', borderRadius: '8px', color: 'var(--dash-text-primary)', fontSize: '14px', outline: 'none' }}>
-                    <option>Asia/Kolkata (IST)</option>
-                    <option>America/New_York (EST)</option>
-                    <option>Europe/London (GMT)</option>
-                  </select>
-                </div>
-              </div>
-            </>
-          )}
-
-          {activeTab === 'api' && (
-            <>
-              <div>
-                <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--dash-text-primary)', marginBottom: '8px' }}>API Keys</h2>
-                <p style={{ fontSize: '13px', color: 'var(--dash-text-muted)' }}>Manage your secret keys for external integrations.</p>
+      <div className="p-6 max-w-4xl w-full mx-auto">
+        {loading ? (
+          <div className="bg-white border border-[#E2E0D0] rounded-2xl p-8 text-xs text-[#54524B]">
+            Loading workspace settings...
+          </div>
+        ) : activeTab === 'users' ? (
+          <div className="space-y-5 text-xs">
+            {/* Add User / Admin Card */}
+            <form onSubmit={handleCreateMember} className="bg-white border border-[#E2E0D0] rounded-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E2E0D0] pb-2">
+                <h2 className="text-sm font-bold font-editorial text-[#111111] flex items-center gap-2">
+                  <UserPlus className="w-4 h-4" />
+                  <span>Provision User inside {org.name}</span>
+                </h2>
+                <span className="text-[11px] font-bold text-[#54524B]">Isolated Tenant Access</span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ border: '1px solid var(--dash-card-border)', borderRadius: '12px', padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--dash-text-primary)', margin: '0 0 4px' }}>Production API Key</h3>
-                    <p style={{ fontSize: '12px', color: 'var(--dash-text-muted)', margin: 0 }}>Created on Aug 1, 2026</p>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--dash-card-border)', padding: '8px 12px', borderRadius: '8px', color: 'var(--dash-text-secondary)', fontFamily: 'monospace', fontSize: '13px', width: '240px', letterSpacing: '0.1em' }}>
-                      {showKey ? 'sk_live_9x8f7a6b5c4d3e2f1...' : '••••••••••••••••••••••••'}
-                    </div>
-                    <button onClick={() => setShowKey(!showKey)} style={{ background: 'none', border: 'none', color: 'var(--dash-text-muted)', cursor: 'pointer' }}>
-                      {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                    <button className="dash-btn-stripe">Revoke</button>
-                  </div>
-                </div>
-                <button className="dash-btn-webhook" style={{ alignSelf: 'flex-start' }}>Generate New Key</button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={newMember.full_name}
+                  onChange={(e) => setNewMember({ ...newMember, full_name: e.target.value })}
+                  className="px-3 py-2 border border-[#E2E0D0] rounded-xl bg-[#FAF9F3] focus:bg-white focus:border-[#0B0B0B] outline-none"
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Email *"
+                  value={newMember.email}
+                  onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
+                  className="px-3 py-2 border border-[#E2E0D0] rounded-xl bg-[#FAF9F3] focus:bg-white focus:border-[#0B0B0B] outline-none"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Initial Password *"
+                  value={newMember.password}
+                  onChange={(e) => setNewMember({ ...newMember, password: e.target.value })}
+                  className="px-3 py-2 border border-[#E2E0D0] rounded-xl bg-[#FAF9F3] focus:bg-white focus:border-[#0B0B0B] outline-none"
+                />
+                <select
+                  value={newMember.role}
+                  onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
+                  className="px-3 py-2 border border-[#E2E0D0] rounded-xl bg-white focus:border-[#0B0B0B] outline-none font-bold"
+                >
+                  <option value="USER">Normal User (USER)</option>
+                  <option value="ACCOUNTANT">Accountant (ACCOUNTANT)</option>
+                  <option value="ADMIN">Admin (ADMIN)</option>
+                </select>
               </div>
-            </>
-          )}
 
-          {activeTab === 'webhooks' && (
-            <>
-              <div>
-                <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--dash-text-primary)', marginBottom: '8px' }}>Webhook Endpoints</h2>
-                <p style={{ fontSize: '13px', color: 'var(--dash-text-muted)' }}>Configure endpoints to receive automated event payloads from Aegis AI.</p>
-              </div>
-              <div style={{ border: '1px solid var(--dash-card-border)', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--dash-accent-green)' }} />
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--dash-text-primary)' }}>https://api.erp-system.com/webhook/invoice</span>
-                  </div>
-                  <span className="status-badge auto-matched">ACTIVE</span>
-                </div>
-                <p style={{ fontSize: '12px', color: 'var(--dash-text-muted)' }}>Fires on: `invoice.extracted`, `invoice.verified`</p>
-              </div>
-              <button className="dash-btn-stripe" style={{ alignSelf: 'flex-start' }}>Add Endpoint</button>
-            </>
-          )}
-
-          {activeTab === 'danger' && (
-            <>
-              <div>
-                <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#ef4444', marginBottom: '8px' }}>Danger Zone</h2>
-                <p style={{ fontSize: '13px', color: 'var(--dash-text-muted)' }}>Irreversible actions and destructive operations.</p>
-              </div>
-              <div style={{ border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', padding: '24px', background: 'rgba(239, 68, 68, 0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--dash-text-primary)', margin: '0 0 4px' }}>Delete Organization</h3>
-                  <p style={{ fontSize: '12px', color: 'var(--dash-text-muted)', margin: 0 }}>Permanently delete all data, invoices, and client records. This cannot be undone.</p>
-                </div>
-                <button style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '8px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}>
-                  Delete Organization
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={addingMember}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B0B0B] hover:bg-[#222220] text-white font-bold rounded-full cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>{addingMember ? 'Provisioning...' : 'Add Team Account'}</span>
                 </button>
               </div>
-            </>
-          )}
+            </form>
 
-          {/* Placeholders for other tabs */}
-          {['org', 'ai', 'email', 'appearance', 'storage'].includes(activeTab) && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, color: 'var(--dash-text-muted)' }}>
-              <SettingsIcon size={32} style={{ marginBottom: '16px', opacity: 0.5 }} />
-              <p>Configuration options for {TABS.find(t => t.id === activeTab).label} are currently being implemented.</p>
+            {/* Organization Members Table */}
+            <div className="bg-white border border-[#E2E0D0] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 bg-[#FAF9F3] border-b border-[#E2E0D0] flex items-center justify-between">
+                <h3 className="text-sm font-bold font-editorial text-[#111111]">Organization Members ({team.length})</h3>
+                <span className="text-[11px] font-bold text-[#54524B]">Org ID: {org.id || session?.org_id}</span>
+              </div>
+              <div className="divide-y divide-[#E2E0D0]">
+                {team.length === 0 ? (
+                  <div className="p-8 text-center text-[#54524B]">No additional members provisioned in this workspace yet.</div>
+                ) : (
+                  team.map((member) => {
+                    const isSelf = member.id === session?.id;
+                    const memberIsAdmin = ['OWNER', 'ADMIN'].includes((member.role || '').toUpperCase());
+                    return (
+                      <div key={member.id} className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="font-bold text-[#111111] flex items-center gap-2">
+                            <span>{member.email}</span>
+                            {isSelf && (
+                              <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#EFECE0] text-[#111111]">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#54524B]">
+                            Joined {member.created_at ? new Date(member.created_at).toLocaleDateString() : 'Active'}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <select
+                            disabled={isSelf}
+                            value={(member.role || 'USER').toUpperCase()}
+                            onChange={(e) => handleRoleChange(member.id, e.target.value)}
+                            className={`px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#0B0B0B]/20 outline-none cursor-pointer disabled:opacity-70 ${
+                              memberIsAdmin ? 'bg-[#FAD337] text-[#0B0B0B]' : 'bg-[#8DE3EE] text-[#0B0B0B]'
+                            }`}
+                          >
+                            <option value="OWNER">OWNER</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="USER">USER</option>
+                            <option value="ACCOUNTANT">ACCOUNTANT</option>
+                            <option value="VIEWER">VIEWER</option>
+                          </select>
+
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMember(member.id, member.email)}
+                              className="p-1.5 rounded-lg text-[#54524B] hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              title="Remove User"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
-          )}
+          </div>
+        ) : (
+          <form onSubmit={handleSave} className="bg-white border border-[#E2E0D0] rounded-2xl p-6 space-y-6 text-xs">
+            {activeTab === 'general' && (
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold font-editorial text-[#111111] border-b border-[#E2E0D0] pb-2">
+                  General Preferences
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="font-bold text-[#111111] block mb-1.5">Timezone</label>
+                    <select
+                      value={settings.timezone}
+                      onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
+                      className="w-full px-3 py-2 border border-[#E2E0D0] rounded-xl bg-white focus:border-[#0B0B0B] outline-none"
+                    >
+                      <option>Asia/Kolkata (IST)</option>
+                      <option>America/New_York (EST)</option>
+                      <option>Europe/London (GMT)</option>
+                      <option>Asia/Singapore (SGT)</option>
+                      <option>UTC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-bold text-[#111111] block mb-1.5">Support / Billing Email</label>
+                    <input
+                      type="email"
+                      value={settings.support_email}
+                      onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
+                      className="w-full px-3 py-2 border border-[#E2E0D0] rounded-xl focus:border-[#0B0B0B] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
-        </div>
+            {activeTab === 'companies' && (
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold font-editorial text-[#111111] border-b border-[#E2E0D0] pb-2">
+                  Active Organization / Company
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="font-bold text-[#111111] block mb-1.5">Company Name</label>
+                    <input
+                      type="text"
+                      value={org.name}
+                      onChange={(e) => setOrg({ ...org, name: e.target.value })}
+                      className="w-full px-3 py-2 border border-[#E2E0D0] rounded-xl focus:border-[#0B0B0B] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-[#111111] block mb-1.5">Subscription Plan</label>
+                    <select
+                      value={org.plan || 'Enterprise'}
+                      onChange={(e) => setOrg({ ...org, plan: e.target.value })}
+                      className="w-full px-3 py-2 border border-[#E2E0D0] rounded-xl bg-white focus:border-[#0B0B0B] outline-none"
+                    >
+                      <option>One App Free</option>
+                      <option>Starter</option>
+                      <option>Standard</option>
+                      <option>Enterprise</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-[#0B0B0B] bg-[#7AE582]/30 border border-[#7AE582] rounded-xl px-3.5 py-2.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0B0B0B]" />
+                  <span>Tenant ID: <code className="font-mono font-bold">{org.id || 'Sandbox Org'}</code></span>
+                </div>
+              </div>
+            )}
 
+            {activeTab === 'api' && (
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold font-editorial text-[#111111] border-b border-[#E2E0D0] pb-2">
+                  API Keys & Webhooks
+                </h2>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FAF9F3] border border-[#E2E0D0] rounded-xl">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#111111]">Production API Key</div>
+                    <div className="font-mono text-[11px] text-[#54524B] truncate mt-0.5">
+                      {settings.production_api_key || 'No key generated yet'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {settings.production_api_key && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(settings.production_api_key);
+                          toast.success('Copied API key');
+                        }}
+                        className="px-3.5 py-1.5 bg-white border border-[#E2E0D0] hover:border-[#0B0B0B] rounded-full font-bold text-[#111111] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copy
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleGenerateKey}
+                      className="px-4 py-1.5 bg-[#0B0B0B] hover:bg-[#222220] text-white rounded-full font-bold cursor-pointer transition-colors"
+                    >
+                      Generate Key
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-[#E2E0D0] flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#0B0B0B] hover:bg-[#222220] text-white font-bold rounded-full cursor-pointer transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

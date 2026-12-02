@@ -1,37 +1,44 @@
-import React, { useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React, { useEffect, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Lenis from 'lenis';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import OperationsWorkflow from './components/OperationsWorkflow';
-import TrustSection from './components/TrustSection';
-import ProblemSection from './components/ProblemSection';
-import SolutionSection from './components/SolutionSection';
-import BentoFeatures from './components/BentoFeatures';
+import OdooAppShowcase from './components/OdooAppShowcase';
 import DashboardPreview from './components/DashboardPreview';
-import ProcessSection from './components/ProcessSection';
-import StatsSection from './components/StatsSection';
-import CTASection from './components/CTASection';
+import PricingSection from './components/PricingSection';
+import ReviewsSection from './components/ReviewsSection';
+import IntegrationsSection from './components/IntegrationsSection';
 import Footer from './components/Footer';
 
-// Dashboard Layout & Pages
+// Auth & Dashboard Layout / Odoo Modular Apps
+import AuthPage from './pages/AuthPage';
 import DashboardLayout from './pages/DashboardLayout';
+import AppLauncher from './pages/AppLauncher';
 import DashboardHome from './pages/DashboardHome';
 import Analytics from './pages/Analytics';
-import Clients from './pages/Clients';
-import Organizations from './pages/Organizations';
+import ContactsApp from './pages/ContactsApp';
 import Documents from './pages/Documents';
+import DocumentRequestsPage from './pages/DocumentRequestsPage';
 import InvoicesLedger from './pages/InvoicesLedger';
+import Deals from './pages/Deals';
+import Notes from './pages/Notes';
+import CalendarApp from './pages/CalendarApp';
+import ReportsPage from './pages/ReportsPage';
+import ProjectsPage from './pages/ProjectsPage';
 import EmailInbox from './pages/EmailInbox';
 import AICommandCenter from './pages/AICommandCenter';
 import AIWorkflows from './pages/AIWorkflows';
 import LedgersERPs from './pages/LedgersERPs';
-import ComplianceAudit from './pages/ComplianceAudit';
 import Notifications from './pages/Notifications';
-import Settings from './pages/Settings';
 import Profile from './pages/Profile';
 import GlobalChatbot from './components/GlobalChatbot';
+import { RequireAuth, RequireAdmin } from './components/ProtectedRoute';
 import { Toaster } from 'react-hot-toast';
+
+const PortalGate = React.lazy(() => import('./ops/PortalGate'));
+const Organizations = React.lazy(() => import('./pages/Organizations'));
+const ComplianceAudit = React.lazy(() => import('./pages/ComplianceAudit'));
+const Settings = React.lazy(() => import('./pages/Settings'));
 
 function LandingPage() {
   useEffect(() => {
@@ -49,24 +56,20 @@ function LandingPage() {
       requestAnimationFrame(raf);
     }
     requestAnimationFrame(raf);
-    return () => {
-      lenis.destroy();
-    };
+    return () => lenis.destroy();
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FCFCFB] text-[#111111] antialiased selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-[#F6F5EC] text-[#111111] antialiased selection:bg-[#FAD337]/50 selection:text-[#0B0B0B]">
       <Navbar />
       <Hero />
-      <OperationsWorkflow />
-      <TrustSection />
-      <ProblemSection />
-      <SolutionSection />
-      <BentoFeatures />
-      <DashboardPreview />
-      <ProcessSection />
-      <StatsSection />
-      <CTASection />
+      <OdooAppShowcase />
+      <div id="preview">
+        <DashboardPreview />
+      </div>
+      <PricingSection />
+      <ReviewsSection />
+      <IntegrationsSection />
       <Footer />
     </div>
   );
@@ -75,43 +78,86 @@ function LandingPage() {
 export default function App() {
   return (
     <>
-      <Toaster 
+      <Toaster
         position="bottom-right"
         toastOptions={{
           style: {
-            background: 'rgba(10, 10, 15, 0.85)',
-            backdropFilter: 'blur(10px)',
+            background: '#1e1b2e',
             border: '1px solid rgba(255, 255, 255, 0.1)',
             color: '#fff',
-            fontSize: '14px',
-            borderRadius: '12px'
+            fontSize: '13px',
+            borderRadius: '10px',
           },
           success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
           error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
         }}
       />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<DashboardHome />} />
-          <Route path="analytics" element={<Analytics />} />
-          
-          <Route path="clients" element={<Clients />} />
-          <Route path="organizations" element={<Organizations />} />
-          <Route path="documents" element={<Documents />} />
-          <Route path="invoices" element={<InvoicesLedger />} />
-          <Route path="inbox" element={<EmailInbox />} />
-          <Route path="command-center" element={<AICommandCenter />} />
-          <Route path="workflows" element={<AIWorkflows />} />
-          <Route path="ledgers" element={<LedgersERPs />} />
-          <Route path="compliance" element={<ComplianceAudit />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="profile" element={<Profile />} />
-        </Route>
-      </Routes>
+      <Suspense fallback={<div className="min-h-screen bg-[#F6F5EC]" />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/auth/callback" element={<AuthPage />} />
+          <Route path="/portal-gate-9x7k" element={<PortalGate />} />
+          <Route path="/apps" element={<Navigate to="/dashboard/apps" replace />} />
+          <Route
+            path="/dashboard"
+            element={
+              <RequireAuth>
+                <DashboardLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<DashboardHome />} />
+            <Route path="apps" element={<AppLauncher />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="contacts" element={<ContactsApp />} />
+            <Route path="clients" element={<ContactsApp />} />
+            <Route path="companies" element={<ContactsApp />} />
+            <Route
+              path="organizations"
+              element={
+                <RequireAdmin>
+                  <Organizations />
+                </RequireAdmin>
+              }
+            />
+            <Route path="notes" element={<Notes />} />
+            <Route path="documents" element={<Documents />} />
+            <Route path="requests" element={<DocumentRequestsPage />} />
+            <Route path="calendar" element={<CalendarApp />} />
+            <Route path="meetings" element={<CalendarApp />} />
+            <Route path="deals" element={<Deals />} />
+            <Route path="invoices" element={<InvoicesLedger />} />
+            <Route path="inbox" element={<EmailInbox />} />
+            <Route path="command-center" element={<AICommandCenter />} />
+            <Route path="ai-command-center" element={<AICommandCenter />} />
+            <Route path="workflows" element={<AIWorkflows />} />
+            <Route path="ledgers" element={<LedgersERPs />} />
+            <Route
+              path="compliance"
+              element={
+                <RequireAdmin>
+                  <ComplianceAudit />
+                </RequireAdmin>
+              }
+            />
+            <Route path="notifications" element={<Notifications />} />
+            <Route
+              path="settings"
+              element={
+                <RequireAdmin>
+                  <Settings />
+                </RequireAdmin>
+              }
+            />
+            <Route path="profile" element={<Profile />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
       <GlobalChatbot />
     </>
   );
 }
-

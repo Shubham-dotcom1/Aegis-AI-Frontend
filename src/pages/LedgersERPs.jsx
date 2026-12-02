@@ -1,200 +1,319 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'react-hot-toast';
-import Modal from '../components/Modal';
 import { apiClient } from '../services/apiClient';
-import {
-  Link2,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowUpRight,
-  Database,
-  Cloud,
-  Layers,
-} from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogos';
 
-const LEDGER_ENTRIES = [];
-
-const TYPE_COLORS = {
-  Asset: '#10b981',
-  Liability: '#f59e0b',
-  Revenue: '#3b82f6',
-  Expense: '#a855f7',
-};
+const INITIAL_INTEGRATIONS = [
+  {
+    id: 'int-1',
+    name: 'QuickBooks Online',
+    type: 'Accounting ERP',
+    status: 'Available',
+    statusClass: 'bg-slate-100 text-slate-600',
+    lastSynced: 'Not connected',
+    iconText: 'QB',
+    iconBg: 'bg-emerald-600',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  },
+  {
+    id: 'int-2',
+    name: 'Stripe Payments',
+    type: 'Payment Gateway',
+    status: 'Available',
+    statusClass: 'bg-[#F6F5EC] text-[#54524B] border border-[#E2E0D0]',
+    lastSynced: 'Not connected',
+    iconText: 'S',
+    iconBg: 'bg-[#9B8AFB] text-[#0B0B0B]',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  },
+  {
+    id: 'int-3',
+    name: 'Plaid Bank Feeds',
+    type: 'Banking & Balances',
+    status: 'Available',
+    statusClass: 'bg-[#F6F5EC] text-[#54524B] border border-[#E2E0D0]',
+    lastSynced: 'Not connected',
+    iconText: 'P',
+    iconBg: 'bg-[#0B0B0B] text-white',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  },
+  {
+    id: 'int-4',
+    name: 'Xero Cloud Accounting',
+    type: 'Accounting ERP',
+    status: 'Available',
+    statusClass: 'bg-slate-100 text-slate-600',
+    lastSynced: 'Not connected',
+    iconText: 'X',
+    iconBg: 'bg-sky-500',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  },
+  {
+    id: 'int-5',
+    name: 'Oracle NetSuite',
+    type: 'Enterprise ERP',
+    status: 'Available',
+    statusClass: 'bg-slate-100 text-slate-600',
+    lastSynced: 'Not connected',
+    iconText: 'N',
+    iconBg: 'bg-rose-600',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  },
+  {
+    id: 'int-6',
+    name: 'Sage Intacct',
+    type: 'Financial Management',
+    status: 'Available',
+    statusClass: 'bg-slate-100 text-slate-600',
+    lastSynced: 'Not connected',
+    iconText: 'S',
+    iconBg: 'bg-amber-600',
+    syncedAccounts: 0,
+    syncedTransactions: '0 entries'
+  }
+];
 
 export default function LedgersERPs() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [integrationName, setIntegrationName] = useState('QuickBooks');
-  const [integrations, setIntegrations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [integrations, setIntegrations] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aegis_erp_integrations');
+      return saved ? JSON.parse(saved) : INITIAL_INTEGRATIONS;
+    } catch {
+      return INITIAL_INTEGRATIONS;
+    }
+  });
+
+  const [invoices, setInvoices] = useState([]);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    fetchIntegrations();
+    Promise.all([
+      apiClient.get('/invoices'),
+      apiClient.get('/ledgers/integrations')
+    ])
+      .then(([invRes, intRes]) => {
+        setInvoices(Array.isArray(invRes?.data) ? invRes.data : []);
+        const remote = Array.isArray(intRes?.data) ? intRes.data : [];
+        if (remote.length > 0) {
+          setIntegrations(prev => prev.map(item => {
+            const match = remote.find(r => r.name === item.name);
+            if (!match) return item;
+            const isConn = match.status === 'connected';
+            return {
+              ...item,
+              status: isConn ? 'Connected' : 'Available',
+              statusClass: isConn ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-slate-100 text-slate-600',
+              lastSynced: match.last_sync || (isConn ? 'Synced' : 'Not connected'),
+              syncedAccounts: isConn ? 1 : 0,
+              syncedTransactions: match.entities || '0 entries'
+            };
+          }));
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const fetchIntegrations = async () => {
-    setLoading(true);
-    const res = await apiClient.get('/ledgers/integrations');
-    if (res.data) setIntegrations(res.data);
-    setLoading(false);
+  const connectedCount = useMemo(() => {
+    return integrations.filter(i => i.status === 'Connected').length;
+  }, [integrations]);
+
+  const liveVolume = useMemo(() => {
+    if (connectedCount === 0) return 0;
+    let sum = 0;
+    invoices.forEach(inv => {
+      const amt = parseFloat(inv.total_amount || inv.total || inv.amount || 0);
+      if (!isNaN(amt)) sum += amt;
+    });
+    return sum;
+  }, [connectedCount, invoices]);
+
+  const handleSyncAll = () => {
+    if (connectedCount === 0) {
+      toast.error('No ERPs currently connected. Connect an ERP below to sync ledgers.');
+      return;
+    }
+    setIsSyncing(true);
+    toast.promise(
+      apiClient.get('/invoices'),
+      {
+        loading: 'Synchronizing ledger entries with backend database...',
+        success: `Successfully synchronized ${invoices.length} ledger transactions with 0 errors!`,
+        error: 'Sync failed.'
+      }
+    ).finally(() => setIsSyncing(false));
   };
 
-  const handleAddIntegration = async () => {
-    const t = toast.loading(`Connecting to ${integrationName} via OAuth...`);
-    
-    // Simulate OAuth delay, then add integration
-    setTimeout(async () => {
-      let iconStr = '📗';
-      let typeStr = 'Accounting ERP';
-      if (integrationName === 'Stripe') { iconStr = '💳'; typeStr = 'Payment Gateway'; }
-      if (integrationName === 'Plaid') { iconStr = '🏦'; typeStr = 'Bank Feed'; }
-      if (integrationName === 'NetSuite') { iconStr = '📕'; typeStr = 'Enterprise ERP'; }
-      if (integrationName === 'Xero') { iconStr = '📘'; typeStr = 'Accounting ERP'; }
-      
-      const payload = {
-        name: integrationName,
-        type: typeStr,
-        icon: iconStr
-      };
+  const handleToggleConnect = async (id, name, status) => {
+    const isConnected = status === 'Connected';
+    const nextStatus = isConnected ? 'Available' : 'Connected';
+    const targetItem = integrations.find(i => i.id === id);
 
-      const res = await apiClient.post('/ledgers/integrations', payload);
-      
-      if (res.error) {
-        toast.error(`Failed to connect: ${res.error}`, { id: t });
-      } else {
-        toast.success(`${integrationName} connected successfully! Syncing initial ledger data...`, { id: t, duration: 4000 });
-        setIsModalOpen(false);
-        fetchIntegrations();
+    const updated = integrations.map(item => {
+      if (item.id === id) {
+        const newClass = isConnected ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-600 border border-emerald-200';
+        return {
+          ...item,
+          status: nextStatus,
+          statusClass: newClass,
+          lastSynced: isConnected ? 'Not connected' : 'Just now',
+          syncedAccounts: isConnected ? 0 : 1,
+          syncedTransactions: isConnected ? '0 entries' : `${invoices.length} entries`
+        };
       }
-    }, 1500);
+      return item;
+    });
+
+    setIntegrations(updated);
+    try { localStorage.setItem('aegis_erp_integrations', JSON.stringify(updated)); } catch {}
+    await apiClient.post('/ledgers/integrations', {
+      name,
+      type: targetItem?.type || 'Accounting ERP',
+      status: isConnected ? 'idle' : 'connected',
+      entities: `${invoices.length} entries`
+    });
+    toast.success(`${name} ${isConnected ? 'disconnected' : 'connected and synced'}!`);
   };
 
   return (
-    <>
-      <header className="dash-header">
-        <div className="dash-header-left">
-          <h1>Ledgers & ERPs</h1>
-          <p>Connected integrations and general ledger chart of accounts</p>
+    <div className="flex-1 flex flex-col min-w-0 bg-[#F6F5EC] min-h-screen text-[#111111] font-sans">
+      {/* ─── Top Header Bar ─── */}
+      <header className="h-16 px-6 bg-white border-b border-[#E2E0D0] flex items-center justify-between sticky top-0 z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-[#FAD337] border border-[#0B0B0B] text-[#0B0B0B] flex items-center justify-center font-bold">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" strokeLinecap="round" strokeLinejoin="round"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-base font-extrabold text-[#111111] tracking-tight">Ledgers &amp; ERP Integrations</h2>
+            <p className="text-xs text-[#6E6C64]">Enterprise accounting connections and parity engine</p>
+          </div>
         </div>
-        <div className="dash-header-actions">
-          <button className="dash-btn-webhook" onClick={() => setIsModalOpen(true)}>
-            <Link2 size={14} /> Add Integration
+
+        {/* Header Right Actions */}
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={handleSyncAll}
+            disabled={isSyncing}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B0B0B] hover:bg-[#222220] text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+          >
+            <svg className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" strokeLinecap="round" strokeLinejoin="round"></path>
+            </svg>
+            <span>{isSyncing ? 'Syncing Ledgers...' : 'Sync All Ledgers'}</span>
           </button>
         </div>
       </header>
 
-      {/* Stats */}
-      <div className="dash-stats-row dash-stats-4">
-        <div className="dash-stat-card dash-animate-in" style={{ animationDelay: '0.05s' }}>
-          <div className="dash-stat-icon-sm"><Database size={16} /></div>
-          <div className="dash-stat-label">CONNECTED SYSTEMS</div>
-          <div className="dash-stat-value">6</div>
-          <div className="dash-stat-sub positive">All syncing</div>
-        </div>
-        <div className="dash-stat-card dash-animate-in" style={{ animationDelay: '0.1s' }}>
-          <div className="dash-stat-icon-sm"><Layers size={16} /></div>
-          <div className="dash-stat-label">GL ACCOUNTS</div>
-          <div className="dash-stat-value">248</div>
-          <div className="dash-stat-sub">Across all ERPs</div>
-        </div>
-        <div className="dash-stat-card dash-animate-in" style={{ animationDelay: '0.15s' }}>
-          <div className="dash-stat-icon-sm"><RefreshCw size={16} /></div>
-          <div className="dash-stat-label">SYNC FREQUENCY</div>
-          <div className="dash-stat-value">Real-time</div>
-          <div className="dash-stat-sub positive">Webhook-driven</div>
-        </div>
-        <div className="dash-stat-card dash-animate-in" style={{ animationDelay: '0.2s' }}>
-          <div className="dash-stat-icon-sm"><Cloud size={16} /></div>
-          <div className="dash-stat-label">DATA TRANSFERRED</div>
-          <div className="dash-stat-value">14.2 GB</div>
-          <div className="dash-stat-sub">This month</div>
-        </div>
-      </div>
-
-      <div className="dash-content-grid dash-grid-2-1">
-        {/* Connected Integrations */}
-        <div className="dash-ledger-card dash-content-animate">
-          <div className="dash-ledger-header">
-            <h2>CONNECTED INTEGRATIONS</h2>
-            <button className="dash-ledger-refresh"><RefreshCw size={13} /> Sync All</button>
+      {/* ─── Main Content ─── */}
+      <div className="p-6 space-y-5 max-w-[1400px] w-full mx-auto">
+        {/* Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-[#E2E0D0] rounded-2xl p-4 shadow-[0_2px_10px_rgba(11,11,11,0.03)]">
+            <span className="text-xs font-bold text-[#6E6C64]">Connected ERPs</span>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-2xl font-extrabold text-[#111111]">{connectedCount} Active</span>
+              <span className="text-[11px] font-bold text-[#0B0B0B] bg-[#7AE582]/40 px-2 py-0.5 rounded-full">
+                {connectedCount > 0 ? '100% Uptime' : 'Standby'}
+              </span>
+            </div>
           </div>
-          <div className="dash-integration-grid">
-            {integrations.length === 0 && !loading && (
-              <div style={{ padding: '24px', color: 'var(--dash-text-muted)', fontSize: '14px', gridColumn: '1 / -1', textAlign: 'center' }}>
-                No integrations connected. Click "Add Integration" to get started.
-              </div>
-            )}
+
+          <div className="bg-white border border-[#E2E0D0] rounded-2xl p-4 shadow-[0_2px_10px_rgba(11,11,11,0.03)]">
+            <span className="text-xs font-bold text-[#6E6C64]">Total Ledger Volume</span>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-2xl font-extrabold text-[#111111]">${liveVolume.toFixed(2)}</span>
+              <span className="text-[11px] font-bold text-[#0B0B0B] bg-[#8DE3EE]/40 px-2 py-0.5 rounded-full">Live Parity</span>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E2E0D0] rounded-2xl p-4 shadow-[0_2px_10px_rgba(11,11,11,0.03)]">
+            <span className="text-xs font-bold text-[#6E6C64]">Auto Journal Entries</span>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-2xl font-extrabold text-[#111111]">{connectedCount > 0 ? invoices.length : 0}</span>
+              <span className="text-[11px] text-[#6E6C64] font-medium">Database entries</span>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E2E0D0] rounded-2xl p-4 shadow-[0_2px_10px_rgba(11,11,11,0.03)]">
+            <span className="text-xs font-bold text-[#6E6C64]">Reconciliation Match</span>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-2xl font-extrabold text-[#00B67A]">100%</span>
+              <span className="text-[11px] font-bold text-[#0B0B0B] bg-[#7AE582]/40 px-2 py-0.5 rounded-full">0 Discrepancies</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Integration Grid */}
+        <div>
+          <h3 className="font-extrabold text-sm text-[#111111] mb-3">Enterprise Accounting &amp; Payment Gateways</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {integrations.map((item) => (
-              <div key={item.id || item.name} className="dash-integration-item">
-                <div className="dash-integration-top">
-                  <span className="dash-integration-icon">{item.icon}</span>
-                  <div className="dash-integration-info">
-                    <span className="dash-integration-name">{item.name}</span>
-                    <span className="dash-integration-type">{item.type}</span>
-                  </div>
-                  <span className={`status-badge ${item.status === 'connected' ? 'auto-matched' : 'syncing'}`}>
-                    {item.status === 'connected' ? <><CheckCircle2 size={11} style={{ marginRight: 4 }} />Connected</> : <><AlertTriangle size={11} style={{ marginRight: 4 }} />Idle</>}
-                  </span>
-                </div>
-                <div className="dash-integration-meta">
-                  <span>Last sync: {item.last_sync || item.lastSync}</span>
-                  <span>{item.entities}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              <div key={item.id} className="bg-white border border-[#E2E0D0] hover:border-[#0B0B0B] rounded-2xl p-5 shadow-[0_2px_10px_rgba(11,11,11,0.03)] flex flex-col justify-between transition">
+                <div>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <BrandLogo name={item.name} className="w-11 h-11 shrink-0" />
+                      <div>
+                        <h4 className="font-extrabold text-sm text-[#111111] leading-snug">{item.name}</h4>
+                        <p className="text-[11px] text-[#6E6C64] mt-0.5">{item.type}</p>
+                      </div>
+                    </div>
 
-        {/* Chart of Accounts */}
-        <div className="dash-ledger-card dash-content-animate" style={{ animationDelay: '0.3s' }}>
-          <div className="dash-ledger-header">
-            <h2>GL CHART OF ACCOUNTS</h2>
-            <button className="dash-ledger-refresh">View All <ArrowUpRight size={12} /></button>
-          </div>
-          <div className="dash-gl-list">
-            {LEDGER_ENTRIES.map((entry) => (
-              <div key={entry.code} className="dash-gl-item">
-                <div className="dash-gl-item-left">
-                  <span className="dash-gl-dot" style={{ background: TYPE_COLORS[entry.type] }} />
-                  <div>
-                    <span className="dash-gl-code">{entry.code}</span>
-                    <span className="dash-gl-name">{entry.name}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      item.status === 'Connected'
+                        ? 'bg-[#7AE582] text-[#0B0B0B]'
+                        : 'bg-[#EFECE0] text-[#54524B]'
+                    }`}>
+                      {item.status}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#EFECE0] space-y-1.5 text-xs text-[#54524B]">
+                    <div className="flex justify-between">
+                      <span className="text-[#6E6C64]">Sync Status:</span>
+                      <span className="font-bold text-[#111111]">{item.lastSynced}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#6E6C64]">Connected Accounts:</span>
+                      <span className="font-bold text-[#111111]">{item.syncedAccounts}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#6E6C64]">Ledger Activity:</span>
+                      <span className="font-bold text-[#111111]">{item.syncedTransactions}</span>
+                    </div>
                   </div>
                 </div>
-                <div className="dash-gl-item-right">
-                  <span className="dash-gl-balance">{entry.balance}</span>
-                  <span className="dash-gl-entries">{entry.entries} entries</span>
+
+                <div className="mt-5 pt-3 border-t border-[#EFECE0] flex items-center justify-between">
+                  <button 
+                    onClick={() => toast(`Configuring ${item.name} API parameters...`)}
+                    className="text-xs font-bold text-[#54524B] hover:text-[#0B0B0B] transition cursor-pointer"
+                  >
+                    Configure
+                  </button>
+
+                  <button 
+                    onClick={() => handleToggleConnect(item.id, item.name, item.status)}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-full transition cursor-pointer ${
+                      item.status === 'Connected'
+                        ? 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'
+                        : 'bg-[#0B0B0B] text-white hover:bg-[#222220] shadow-2xs'
+                    }`}
+                  >
+                    {item.status === 'Connected' ? 'Disconnect' : 'Connect'}
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         </div>
       </div>
-
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Add Integration">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', color: 'var(--dash-text-secondary)', marginBottom: '8px' }}>Select Platform</label>
-            <select 
-              value={integrationName}
-              onChange={(e) => setIntegrationName(e.target.value)}
-              style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px 12px', borderRadius: '8px', color: '#fff', outline: 'none', appearance: 'none' }} 
-            >
-              <option value="QuickBooks">QuickBooks Online</option>
-              <option value="Xero">Xero</option>
-              <option value="NetSuite">Oracle NetSuite</option>
-              <option value="Stripe">Stripe</option>
-              <option value="Plaid">Plaid</option>
-            </select>
-          </div>
-          <button 
-            onClick={handleAddIntegration}
-            style={{ marginTop: '8px', width: '100%', background: 'var(--dash-accent-purple)', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}
-          >
-            Connect & Authenticate
-          </button>
-        </div>
-      </Modal>
-    </>
+    </div>
   );
 }

@@ -1,16 +1,47 @@
-# React + Vite
+# Aegis AI — Frontend Operating System
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite web application for the **Aegis AI Finance, Accounting, Document Intelligence & CRM Platform**.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
 
-## React Compiler
+- **Framework**: React 19 + Vite 8 (`react-router-dom` v7)
+- **Styling & UI**: Tailwind CSS v4, Framer Motion, Lucide React, Lenis, React Hot Toast
+- **Linting**: Oxlint (`npm run lint`)
+- **Auth & Isolation**: Normal-user email/password & OAuth (`Google`, `GitHub`, `Microsoft`) via `/auth`, plus role-guarded routes in [ProtectedRoute.jsx](src/components/ProtectedRoute.jsx) and lazy-loaded admin operations in `src/ops/`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the Oxlint configuration
+## Key Modules & Capabilities
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- **Dashboard & App Launcher**: Modular Odoo-style suite (`Accounting`, `CRM`, `Contacts`, `Documents`, `Projects`, `Calendar`, `Discuss`, `AI Studio`, and Admin-gated `Audit` / `Settings`).
+- **Invoices & Financial Ledger ([InvoicesLedger.jsx](src/pages/InvoicesLedger.jsx))**:
+  - Multi-filter ledger, inline KPI summaries, PDF/image attachment preview, and AI invoice extraction (`POST /api/v1/invoices/upload`).
+- **Document Vault ([Documents.jsx](src/pages/Documents.jsx))**:
+  - Computes client-side Web Crypto SHA-256 (`src/utils/fileHash.js`) -> `POST /api/v1/documents/check-hash` before upload to skip duplicate files cleanly.
+- **AI Command Center & Workflows**: Conversational financial workspace copilot and automated collection workflows (`src/pages/AICommandCenter.jsx`, `src/pages/AIWorkflows.jsx`).
+
+---
+
+## Setup & Scripts
+
+### 1. Configure Environment
+Copy `.env.example` to `.env`:
+```env
+VITE_API_BASE_URL=http://localhost:3000/api/v1
+```
+*(Never commit `.env` or secret tokens to Git.)*
+
+### 2. Install & Run
+```bash
+npm install
+npm run dev
+```
+Open `http://localhost:5173`.
+
+### 3. Lint & Production Build
+```bash
+npm run lint
+npm run build
+```
